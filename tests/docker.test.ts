@@ -79,9 +79,9 @@ describe('Dockerfile', () => {
   // fail — while everything that floats with the build is matched loosely.
   describe('baked toolchains', () => {
     test.each([
-      ['bun --version', /^1\.4\.2$/], // BUN_VERSION
-      ['rustc --version', /^rustc 1\.98\.1\b/], // RUST_VERSION
-      ['cargo --version', /^cargo 1\.98\.1\b/], // rides the Rust toolchain
+      ['bun --version', /^1\.4\.5$/], // BUN_VERSION
+      ['rustc --version', /^rustc 1\.100\.1\b/], // RUST_VERSION
+      ['cargo --version', /^cargo 1\.100\.1\b/], // rides the Rust toolchain
       ['node --version', /^v26\./], // NodeSource setup_26.x pins the major
     ])('%s is pinned by its Dockerfile ARG', async (command, expected) => {
       expect(await execBare(command)).toMatch(expected)
@@ -89,7 +89,7 @@ describe('Dockerfile', () => {
 
     test.each([
       ['rustup --version', /^rustup \d/], // rustup's own release floats
-      ['uv --version', /^uv \d+\.\d+/], // official installer: latest at build
+      ['uv --version', /^uv \d+\.\d+/], // uv tool install: latest at build
       ['ruff --version', /^ruff \d+\.\d+/], // uv tool install: latest at build
       ['ty --version', /^ty \d+\.\d+/], // uv tool install: latest at build
       ['npm --version', /^\d+\.\d+/], // rides the NodeSource package
@@ -110,7 +110,7 @@ describe('Dockerfile', () => {
     test('runs through the image ENV PATH hook via bare docker exec', async () => {
       // No shell, no --user: the plainest exec surface there is.
       const version = await $`docker exec ${container} nix --version`.text()
-      expect(version.trim()).toBe('nix (Nix) 2.35.2') // NIX_VERSION
+      expect(version.trim()).toBe('nix (Nix) 2.36.0') // NIX_VERSION
     })
 
     test('nix.conf enables flakes and disables the sandbox', async () => {
@@ -141,7 +141,7 @@ describe('Dockerfile', () => {
       ['gradle --version', /Gradle 9\./],
       ['kotlin -version 2>&1', /Kotlin version \d+\.\d+/],
       ['mvn --version', /Apache Maven \d+/],
-      ['quarkus --version', /^\d+\.\d+\.\d+$/],
+      ['quarkus --version', /^\d+\.\d+\.\d+(\.\d+)?$/],
       ['scala -version 2>&1', /Scala code runner version:? \d+\.\d+/],
       ['php --version', /^PHP \d+\.\d+/],
       ['composer --version', /Composer version \d+/],
@@ -206,7 +206,7 @@ describe('Dockerfile', () => {
       ['RUSTUP_HOME', '/home/agent/.rustup'],
       ['UV_COMPILE_BYTECODE', '1'],
       ['UV_MALWARE_CHECK', '1'],
-      ['UV_PYTHON', '3.14'],
+      ['UV_PYTHON', '3.15'],
       ['UV_TORCH_BACKEND', 'cpu'],
     ])('%s keeps its default', async (name, expected) => {
       expect(await execInSandbox(`printenv ${name}`)).toBe(expected)
