@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 ARG TARGETARCH
-ARG BUN_VERSION=1.4.2-debian
-ARG NIX_VERSION=2.35.2
-ARG RUST_VERSION=1.98.1-slim-trixie
+ARG BUN_VERSION=1.4.5-debian
+ARG NIX_VERSION=2.36.0
+ARG RUST_VERSION=1.100.1-slim-trixie
 ARG SBX_TEMPLATE=claude-code-docker
+ARG UV_VERSION=0.13.12
 
 
 FROM scratch AS scratch-amd64
@@ -47,28 +48,35 @@ RUN RUSTUP_PREVIOUS_TOOLCHAIN=$(rustup show active-toolchain | awk '{print $1}')
   && mv --verbose /usr/local/rustup .rustup
 
 
-FROM docker/sandbox-templates:${SBX_TEMPLATE} AS scratch-uv
+FROM astral/uv:${UV_VERSION} AS source-uv
 
-ENV PATH="/home/agent/.local/bin:$PATH" \
+FROM ubuntu:26.04 AS scratch-uv
+
+COPY --from=source-uv --chown=ubuntu:ubuntu /uv /uvx /home/ubuntu/.local/bin/
+
+RUN mkdir --parents --verbose \
+  /__SCRATCH__/home/agent/ \
+  && chown --recursive --verbose ubuntu:ubuntu \
+    /__SCRATCH__/home/agent/ \
+    /home/ubuntu/.local
+
+USER ubuntu
+
+ENV PATH="/home/ubuntu/.local/bin:$PATH" \
   UV_CACHE_DIR="/tmp/uv-cache" \
   UV_COMPILE_BYTECODE=1 \
   UV_MALWARE_CHECK=1 \
   UV_NO_MODIFY_PATH=1 \
-  UV_PYTHON="3.14" \
+  UV_PYTHON="3.15" \
   UV_TORCH_BACKEND="cpu"
 
-ADD --link https://astral.sh/uv/install.sh /opt/uv-install.sh
+WORKDIR /home/ubuntu/
 
-WORKDIR /home/agent/
-
-RUN sudo mkdir --parents --verbose /__SCRATCH__/home/agent/ \
-  && sudo chown --recursive --verbose agent:agent \
-    /__SCRATCH__/home/agent/ \
-    /opt/ \
-  && bash /opt/uv-install.sh \
-  && uv tool install ruff \
-  && uv tool install ty \
-  && mv .config .local /__SCRATCH__/home/agent/
+RUN uv tool install --force uv@latest \
+  && uv python install --default \
+  && uv tool install ruff@latest \
+  && uv tool install ty@latest \
+  && mv .local /__SCRATCH__/home/agent/
 
 
 FROM docker/sandbox-templates:${SBX_TEMPLATE} AS scratch-root
@@ -78,7 +86,7 @@ ENV BUN_INSTALL="/home/agent/.local" \
   RUSTUP_HOME="/home/agent/.rustup" \
   UV_COMPILE_BYTECODE=1 \
   UV_MALWARE_CHECK=1 \
-  UV_PYTHON="3.14" \
+  UV_PYTHON="3.15" \
   UV_TORCH_BACKEND="cpu"
 
 RUN curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 10 --retry-delay 5 --retry-connrefused https://deb.nodesource.com/setup_26.x | sudo -E bash - \
