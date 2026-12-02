@@ -22,13 +22,13 @@ A kitchen-sink environment for the Claude Code agent, on top of the
 `claude-code-docker` base (Claude Code plus a full Docker Engine inside the
 sandbox):
 
-- **Node.js 26** (NodeSource) and **Bun 1.4.2** (with `bunx` and bash
+- **Node.js 26** (NodeSource) and **Bun 1.4.5** (with `bunx` and bash
   completion)
-- **Nix 2.35.2** (single-user install, flakes enabled) with a profile
+- **Nix 2.36.0** (single-user install, flakes enabled) with a profile
   including Go, Java 25, Kotlin, Scala, Gradle, Maven, PHP + Composer,
   Quarkus, `gh`, `git`, `glab`, `ripgrep`, `jq`, `yq`, `shellcheck` and more
-- **Rust 1.98.1** (rustup, stable toolchain)
-- **uv**, **ruff** and **ty** for Python (default Python 3.14)
+- **Rust 1.100.1** (rustup, stable toolchain)
+- **uv**, **ruff** and **ty** for Python (default Python 3.15)
 - `build-essential` and `bash-completion`
 
 Built for both `linux/amd64` and `linux/arm64`.

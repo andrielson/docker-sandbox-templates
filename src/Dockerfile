@@ -52,17 +52,20 @@ FROM astral/uv:${UV_VERSION} AS source-uv
 
 FROM ubuntu:26.04 AS scratch-uv
 
-COPY --from=source-uv --chown=ubuntu:ubuntu /uv /uvx /home/ubuntu/.local/bin/
-
-RUN mkdir --parents --verbose \
-  /__SCRATCH__/home/agent/ \
-  && chown --recursive --verbose ubuntu:ubuntu \
+RUN usermod --login agent --move-home --home /home/agent ubuntu \
+  && groupmod --new-name agent ubuntu \
+  && mkdir --parents --verbose \
     /__SCRATCH__/home/agent/ \
-    /home/ubuntu/.local
+    /home/agent/.local/bin \
+  && chown --recursive --verbose agent:agent \
+    /__SCRATCH__/home/agent/ \
+    /home/agent
 
-USER ubuntu
+COPY --from=source-uv --chown=agent:agent /uv /uvx /home/agent/.local/bin/
 
-ENV PATH="/home/ubuntu/.local/bin:$PATH" \
+USER agent
+
+ENV PATH="/home/agent/.local/bin:$PATH" \
   UV_CACHE_DIR="/tmp/uv-cache" \
   UV_COMPILE_BYTECODE=1 \
   UV_MALWARE_CHECK=1 \
@@ -70,7 +73,7 @@ ENV PATH="/home/ubuntu/.local/bin:$PATH" \
   UV_PYTHON="3.15" \
   UV_TORCH_BACKEND="cpu"
 
-WORKDIR /home/ubuntu/
+WORKDIR /home/agent/
 
 RUN uv tool install --force uv@latest \
   && uv python install --default \
